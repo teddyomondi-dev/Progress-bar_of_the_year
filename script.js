@@ -17,8 +17,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const startOfYear = new Date(2026, 0, 1); // Jan 1, 2026 00:00:00
     const endOfYear = new Date(2027, 0, 1); // Jan 1, 2027 00:00:00 (Exact end of 2026)
 
+    const testMode = false; // Set to true for 100% progress testing
+
     function updateInfo() {
-        const currentDate = new Date(); // Uses local system time by default
+        const currentDate = testMode ? endOfYear : new Date(); // Uses endOfYear if testMode is true
 
         if (currentDate >= endOfYear) {
             progressMessage.innerText = "100% of 2026 has passed.";
