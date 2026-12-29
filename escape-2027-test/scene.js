@@ -1,0 +1,219 @@
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+const gold='#ffcf66', white='#fff6df', ink='#101b38', mint='#7df6d7'
+const {sin,cos,PI}=Math
+const clamp=x=>Math.max(0,Math.min(1,x))
+function box(x,y,w,h,color){
+  c.fillStyle=color;c.fillRect(x,y,w,h)
+}
+function oval(x,y,w,h,color){
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,2*PI);c.fill()
+}
+function line(x,y,X,Y,color,width){
+  c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function label(str,x,y,size,color,face='Arial',weight=700){
+  c.fillStyle=color;c.textAlign='center';c.font=weight+' '+size+'px '+face;c.fillText(str,x,y)
+}
+function gradient(y,end,...colors){
+  const g=c.createLinearGradient(0,y,0,end)
+  colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+  return g
+}
+let seed=87
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+const stars=Array.from({length:290},()=>[random()*1920,random()*825,1+random()*2])
+// Cache the midnight landscape.
+box(0,0,1920,1080,gradient(0,1050,'#070f2c','#152f62','#5266a0','#ffae91'))
+const glow=c.createRadialGradient(1610,185,40,1610,185,230)
+glow.addColorStop(0,'#ffdc9838');glow.addColorStop(1,'#ffdc9800')
+box(1370,0,480,430,glow)
+c.beginPath();c.arc(1610,185,79,-.3,4.42);c.bezierCurveTo(1540,210,1640,246,1685,162)
+c.fillStyle=white;c.fill()
+for(let layer=0;layer<4;layer++){
+  const color=['#354879','#243762','#152749','#091830'][layer]
+  for(let x=0;x<1920;x+=3){
+    const y=775+layer*92+95*sin(x/570)+55*sin(x/151+layer*3)+16*sin(x/40)+random()*7
+    box(x,y,3,1090-y,color)
+    if(layer>0 && random()<.16){
+      const h=(20+random()*45)*layer
+      for(let k=0;k<4;k++){
+        const w=h*(.06+.035*k),top=y-h+.18*k*h
+        c.beginPath();c.moveTo(x,top);c.lineTo(x+w,top+h*.46);c.lineTo(x-w,top+h*.46);c.fill()
+      }
+    }
+  }
+}
+const sky=document.createElement('canvas')
+sky.width=1920;sky.height=1080;sky.getContext('2d').drawImage(canvas,0,0)
+const rockets=Array.from({length:32},(_,i)=>({
+  launch:23.5+i*.235,x:i%2?120+random()*480:1320+random()*480,
+  y:100+random()*460,color:[gold,mint,'#ff759e','#af99ff',white,'#64caff'][i%6],
+  speed:170+random()*160
+}))
+function fireworks(t){
+  c.save();c.globalCompositeOperation='lighter'
+  for(const {launch,x,y,color,speed} of rockets){
+    const a=t-launch-.8
+    if(a<-.8||a>2) continue
+    if(a<0){
+      const Y=y+(1080-y)*a*a/.64
+      line(x,Y,x,Y+110,color,3);oval(x,Y,6,6,white)
+      continue
+    }
+    c.globalAlpha=clamp(1-a*5)
+    oval(x,y,24,24,white)
+    for(let i=0;i<108;i++){
+      const angle=i*2.4, v=speed*(.38+.62*(i%7)/6)
+      const vx=cos(angle)*v,vy=sin(angle)*v
+      const d=1.25*(1-Math.exp(-a*1.7)),b=Math.max(0,a-.065),e=1.25*(1-Math.exp(-b*1.7))
+      c.globalAlpha=clamp(1.45-a*.78)*(.76+.24*sin(i+22*a))
+      line(x+vx*e,y+vy*e+98*b*b,x+vx*d,y+vy*d+98*a*a,color,3)
+      oval(x+vx*d,y+vy*d+98*a*a,2,2,white)
+    }
+  }
+  c.restore()
+}
+function digit(n,x,y,tilt=0,eyes=false,stride=0,look=0){
+  c.save();c.translate(x,y);c.rotate(tilt)
+  if(stride)c.scale(.46,.46)
+  if(stride){
+    for(const side of [-1,1]){
+      const foot=side*(27+24*sin(stride)),lift=Math.max(0,side*cos(stride))*22
+      line(side*23,-10,foot,40-lift,ink,13)
+      oval(foot+7,40-lift,22,10,white)
+      line(side*51,-73,side*84,-68+side*27*sin(stride),ink,12)
+      oval(side*84,-68+side*27*sin(stride),12,13,white)
+    }
+  }
+  label(n,0,9,260,'#a85a26','Arial',900)
+  label(n,0,0,260,gradient(-190,0,'#fff4b7',gold,'#ffac38'),'Arial',900)
+  if(eyes)for(const side of [-1,1]){
+    oval(side*21,-124,24,32,ink);oval(side*21,-124,20,28,'white')
+    oval(side*21+look*9,-121,9,14,ink)
+    oval(side*21+look*9-3,-127,3,4,'white')
+  }
+  c.restore()
+}
+function frame(t){
+  c.drawImage(sky,0,0)
+  for(const [x,y,r] of stars){
+    c.globalAlpha=.65+.33*sin(t*2+x)
+    oval(x,y,r,r,white)
+    if(r>2.9){line(x-10,y,x+10,y,white,2);line(x,y-10,x,y+10,white,2)}
+  }
+  c.globalAlpha=1
+  fireworks(t)
+  const seconds=Math.floor(t)-10
+  label(seconds<0?'31  DECEMBER  2026':'01  JANUARY  2027',960,128,32,mint)
+  label(seconds<0?'23:59:'+ (60+seconds):'00:00:'+String(seconds).padStart(2,'0'),960,220,85,white,'monospace')
+  const drain=clamp((t-21)/2), progress=t<10?1-(10-t)/31536000:1-drain
+  const shake=t>15&&t<17?sin(t*62)*8:0
+  c.save();c.translate(0,shake)
+  box(224,604,1472,86,'#08152f')
+  box(233,613,1454,68,'#334268')
+  if(progress>0)box(233,613,1454*progress,68,gradient(613,681,'#a1ffe5','#3ed3b2'))
+  for(const p of [.25,.5,.75]){
+    const x=233+1454*p
+    line(x,613,x,681,'#11274488',5)
+    label(p*100+'%',x,745,30,white)
+  }
+  if(t>=13.7&&t<23){
+    const open=clamp((t-13.7)*4)*clamp((23-t)*3)
+    box(1234,604,180,85*open,'#050916')
+    c.save();c.translate(1414,605);c.rotate(open*2.1)
+    box(-180,-6,180,13,mint);c.restore()
+  }
+  c.restore()
+  for(let i=0;i<3;i++)digit('202'[i],735+i*150,500)
+  if(t<12)digit(6,1185+sin(t*38)*(t<10?3:0),500,t<10?.045*sin(t*19):0,t>=5,0,sin(t*4))
+  else if(t<15){
+    const jump=clamp((t-12)/.72),run=clamp((t-12.72)/1.5),fall=clamp((t-14.22)/.75)
+    c.save();c.beginPath();c.rect(0,0,1920,615);c.clip()
+    digit(6,1185-590*jump+729*run,500+78*jump-195*sin(jump*PI)+340*fall*fall-9*Math.abs(sin(t*18)),.2+fall*.35,true,t*18,jump<1?-1:1)
+    c.restore()
+  }
+  if(t>=17){
+    const a=clamp((t-17)/1.65),b=clamp((t-18.65)/2.35)
+    c.save();c.beginPath();c.rect(0,0,1920,609);c.clip()
+    digit(7,1324-139*b,810-210*a-365*sin(PI*a)-100*b-98*sin(PI*b)-42*Math.abs(sin(PI*3*b))*(1-b),-.38*sin(PI*a)+.18*sin(b*PI*4)*(1-b),t<20.8,0,-1)
+    c.restore()
+    if(t<18.6)for(let i=0;i<85;i++){
+      const age=t-17,v=170+i%13*25
+      box(1324+cos(i*5)*age*v,611-age*(300+v)+age*age*530,9,11,i%2?gold:mint)
+    }
+  }
+  const pct=t<10?'99':Math.round(progress*100)
+  c.shadowColor=ink;c.shadowBlur=14;c.shadowOffsetY=4
+  label(pct+'% of '+(t<21?'2026':'2027')+' has passed.',960,854,56,white)
+  if(t>=23)label('HAPPY NEW YEAR!',960,960,58,gold)
+  c.shadowBlur=0;c.shadowOffsetY=0
+  if(t>28)digit(6,180,1310-135*clamp((t-28)*2)*clamp((32-t)*2),.15,true,0,sin(t*4))
+}
+
+const record=document.querySelector('#record'),restart=document.querySelector('#restart')
+const link=document.querySelector('#download'),message=document.querySelector('#status')
+const share=document.querySelector('#share')
+document.querySelector('#expand').onclick=async()=>{
+  document.body.classList.add('focus')
+  try{await document.documentElement.requestFullscreen()}catch{/* Use the fitted layout on phones without fullscreen. */}
+}
+canvas.onclick=()=>{
+  document.body.classList.remove('focus')
+  if(document.fullscreenElement)document.exitFullscreen()
+}
+document.onfullscreenchange=()=>{
+  if(!document.fullscreenElement)document.body.classList.remove('focus')
+}
+let start=performance.now(),recorder
+function reset(){start=performance.now();frame(0)}
+restart.onclick=reset
+function animate(){
+  const time=(performance.now()-start)/1000
+  if(time>=33){
+    if(recorder?.state==='recording')recorder.stop()
+    reset()
+  }else frame(time)
+  requestAnimationFrame(animate)
+}
+animate()
+record.onclick=()=>{
+  if(recorder?.state==='recording'){recorder.stop();return}
+  let stream
+  function finish(){
+    stream?.getTracks().forEach(track=>track.stop())
+    restart.disabled=false;record.textContent='Record screen'
+  }
+  try{
+    stream=canvas.captureStream(30)
+    const chunks=[]
+    const options={videoBitsPerSecond:8000000}
+    const mp4='video/mp4;codecs=avc1.42E028'
+    if(MediaRecorder.isTypeSupported(mp4))options.mimeType=mp4
+    try{recorder=new MediaRecorder(stream,options)}
+    catch{recorder=new MediaRecorder(stream)}
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+    recorder.onstop=()=>{
+      finish()
+      if(!chunks.length){message.textContent='Recording failed. Try Chrome or Edge.';return}
+      if(link.href)URL.revokeObjectURL(link.href)
+      link.href=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}))
+      link.download='Great-Escape-2027.'+(recorder.mimeType.includes('mp4')?'mp4':'webm')
+      link.hidden=false
+      const file=new File(chunks,link.download,{type:recorder.mimeType.split(';')[0]})
+      if(navigator.canShare?.({files:[file]})){
+        share.hidden=false
+        share.onclick=async()=>{
+          try{await navigator.share({files:[file]})}
+          catch{message.textContent='Use Save video to download.'}
+        }
+      }
+      link.click()
+      message.textContent='Recording ready. Use Save video to download again.'
+    }
+    reset();recorder.start()
+    restart.disabled=true;link.hidden=true;share.hidden=true;record.textContent='Stop recording'
+    message.textContent='Recording one loop. Keep this tab visible.'
+  }catch{
+    finish();message.textContent='Use your phone’s screen recorder in full screen. Tap the scene to exit.'
+  }
+}
