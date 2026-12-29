@@ -46,7 +46,7 @@ for(let layer=0;layer<4;layer++){
 const sky=document.createElement('canvas')
 sky.width=1920;sky.height=1080;sky.getContext('2d').drawImage(canvas,0,0)
 const rockets=Array.from({length:32},(_,i)=>({
-  launch:23.5+i*.235,x:i%2?120+random()*480:1320+random()*480,
+  launch:28.2+i*.235,x:i%2?120+random()*480:1320+random()*480,
   y:100+random()*460,color:[gold,mint,'#ff759e','#af99ff',white,'#64caff'][i%6],
   speed:170+random()*160
 }))
@@ -56,6 +56,8 @@ function fireworks(t){
     const a=t-launch-.8
     if(a<-.8||a>2) continue
     if(a<0){
+      if(t<29)continue
+      c.globalAlpha=1
       const Y=y+(1080-y)*a*a/.64
       line(x,Y,x,Y+110,color,3);oval(x,Y,6,6,white)
       continue
@@ -94,6 +96,106 @@ function digit(n,x,y,tilt=0,eyes=false,stride=0,look=0){
   }
   c.restore()
 }
+const duration=38
+const launches=[460,960,1460]
+rockets.push({launch:31.2,x:227,y:814,color:gold,speed:194})
+
+// Sample real glyphs once so each spark has a fixed landing spot.
+const metrics=document.createElement('canvas').getContext('2d')
+metrics.font='900 112px Arial'
+const left=(1920-metrics.measureText('HAPPY NEW YEAR').width-40)/2
+const words=['HAPPY','NEW YEAR'].map((text,index)=>{
+  const mask=document.createElement('canvas')
+  mask.width=1920;mask.height=140
+  const pen=mask.getContext('2d')
+  pen.font='900 112px Arial'
+  const x=left+(index?metrics.measureText('HAPPY ').width:0)
+  pen.fillStyle=gold
+  pen.fillText(text,x,110)
+  const pixels=pen.getImageData(0,0,1920,140).data
+  const points=[]
+  for(let v=0;v<140;v+=5)for(let u=0;u<1920;u+=5){
+    if(pixels[(v*1920+u)*4+3]<128)continue
+    const angle=random()*2*PI,radius=250*Math.sqrt(random())
+    points.push({u,v:v+890,i:points.length%3,dx:cos(angle)*radius,
+      dy:sin(angle)*radius,delay:random()*.22,phase:random()*6})
+  }
+  return {mask,points,at:25.88+index}
+})
+function finale(t){
+  if(t<24)return
+  c.save()
+  launches.forEach((x,i)=>{
+    const p=t-24-i*.1
+    if(p<0||p>=1)return
+    const y=1080-660*p*(2-p)
+    for(let j=0;j<34;j++){
+      c.globalAlpha=1-j/34
+      oval(x+sin(j*7)*j*.28,y+j*5,4,6,gold)
+    }
+    c.globalAlpha=1
+    oval(x,y,9,10,white)
+  })
+  for(const {mask,points,at} of words){
+    const solid=clamp((t-at-.83)*5)
+    if(solid<1)for(const {u,v,i,dx,dy,delay,phase} of points){
+      const age=t-25-i*.1
+      if(age<0)continue
+      const spread=1-Math.exp(-age*5)
+      const f=clamp((t-at-delay)/.68),p=f*f*(3-2*f)
+      const x=launches[i]+dx*spread+sin(age*5+phase)*9
+      const y=420+dy*spread+age*35
+      c.globalAlpha=(1-solid)*(.72+.28*cos(phase+t*9))
+      c.fillStyle=phase<3?gold:white
+      c.fillRect(x+(u-x)*p,y+(v-y)*p,5,5)
+    }
+    if(solid>0){
+      c.globalAlpha=solid
+      c.shadowColor=ink;c.shadowBlur=12
+      c.drawImage(mask,0,890)
+      c.shadowBlur=0
+    }
+  }
+  c.globalAlpha=1
+  if(t>=30&&t<31.3){
+    const center=300+(t-30)*1100
+    const shine=c.createLinearGradient(center-130,0,center+80,0)
+    shine.addColorStop(0,gold);shine.addColorStop(.55,'white');shine.addColorStop(1,gold)
+    for(const {mask} of words){
+      const pen=mask.getContext('2d')
+      pen.globalCompositeOperation='source-in'
+      pen.fillStyle=shine;pen.fillRect(0,0,1920,140)
+      c.drawImage(mask,0,890)
+      pen.fillStyle=gold;pen.fillRect(0,0,1920,140)
+    }
+  }
+  const stem=clamp((t-28)/.48),bounce=clamp((t-28.48)/.45)
+  const dot=clamp((t-28.53)/.47)
+  const x=1920-left-16
+  if(t>=28){
+    const y=-90+1010*stem*stem-45*Math.abs(sin(2*PI*bounce))*(1-bounce)
+    box(x-11,y,22,53,gold)
+  }
+  if(t>=28.53)oval(x,-20+1009*dot*dot,12,12,white)
+  if(t>=29){
+    const age=t-29
+    if(age<1)for(let j=0;j<55;j++){
+      const r=age*(60+j*4)
+      c.globalAlpha=1-age
+      oval(x+r*cos(j*2.4),989+r*sin(j*2.4),4,4,gold)
+    }
+    for(let j=0;j<95;j++){
+      c.globalAlpha=.6*clamp(age)*clamp(38-t)
+      oval((j*167+32*sin(t+j))%1920,(j*71+age*(26+j%17))%1080,2,3,gold)
+    }
+  }
+  c.restore()
+  if(t>31&&t<32.55){
+    const lift=clamp((t-31)*1.5)-clamp((t-32.12)*3)
+    digit(6,155,1310-145*lift-64*sin(PI*clamp((t-32)*5)),.15,true,0,cos(t*5))
+  }
+}
+
 function frame(t){
   c.drawImage(sky,0,0)
   for(const [x,y,r] of stars){
@@ -145,9 +247,7 @@ function frame(t){
   const pct=t<10?'99':Math.round(progress*100)
   c.shadowColor=ink;c.shadowBlur=14;c.shadowOffsetY=4
   label(pct+'% of '+(t<21?'2026':'2027')+' has passed.',960,854,56,white)
-  if(t>=23)label('HAPPY NEW YEAR!',960,960,58,gold)
-  c.shadowBlur=0;c.shadowOffsetY=0
-  if(t>28)digit(6,180,1310-135*clamp((t-28)*2)*clamp((32-t)*2),.15,true,0,sin(t*4))
+  finale(t)
 }
 
 const record=document.querySelector('#record'),restart=document.querySelector('#restart')
@@ -177,7 +277,7 @@ async function enableAudio(){
     mix=ctx.createMediaStreamDestination()
   }
   await ctx.resume()
-  if(!loading)loading=fetch('escape.mp3').then(response=>{
+  if(!loading)loading=fetch('escape.mp3?v=finale').then(response=>{
     if(!response.ok)throw Error('Soundtrack unavailable')
     return response.arrayBuffer()
   }).then(data=>ctx.decodeAudioData(data)).catch(error=>{loading=null;throw error})
@@ -195,7 +295,7 @@ function playTrack(offset=0){
 async function setSound(on){
   try{
     await enableAudio()
-    if(!source)playTrack((performance.now()-start)/1000%33)
+    if(!source)playTrack((performance.now()-start)/1000%duration)
     monitor.gain.setTargetAtTime(on?volume.value/100:0,ctx.currentTime,.012)
     sound.setAttribute('aria-pressed',String(on))
     sound.textContent=on?'Sound on':'Sound off'
@@ -212,7 +312,7 @@ function reset(){
 restart.onclick=reset
 function animate(){
   const time=source && ctx.state==="running" ? ctx.currentTime-audioStart : (performance.now()-start)/1000
-  if(time>=33){
+  if(time>=duration){
     if(recorder?.state==='recording')recorder.stop()
     reset()
   }else frame(time)
@@ -261,7 +361,7 @@ record.onclick=async()=>{
     }
     reset();recorder.start();record.disabled=false
     restart.disabled=true;link.hidden=true;share.hidden=true;record.textContent='Stop recording'
-    message.textContent='Recording with sound. Keep this tab visible.'
+    message.textContent='Recording 38 seconds with sound. Keep this tab visible.'
   }catch{
     finish();message.textContent='Use your phone’s screen recorder in full screen. Tap the scene to exit.'
   }
