@@ -165,10 +165,53 @@ document.onfullscreenchange=()=>{
   if(!document.fullscreenElement)document.body.classList.remove('focus')
 }
 let start=performance.now(),recorder
-function reset(){start=performance.now();frame(0)}
+const sound=document.querySelector('#sound'),volume=document.querySelector('#volume')
+let audioStart,ctx,monitor,mix,buffer,source,loading
+// Only the speaker branch follows the mute and volume controls.
+async function enableAudio(){
+  if(!ctx){
+    ctx=new AudioContext()
+    monitor=ctx.createGain()
+    monitor.gain.value=0
+    monitor.connect(ctx.destination)
+    mix=ctx.createMediaStreamDestination()
+  }
+  await ctx.resume()
+  if(!loading)loading=fetch('escape.mp3').then(response=>{
+    if(!response.ok)throw Error('Soundtrack unavailable')
+    return response.arrayBuffer()
+  }).then(data=>ctx.decodeAudioData(data)).catch(error=>{loading=null;throw error})
+  buffer=await loading
+}
+function playTrack(offset=0){
+  source?.stop()
+  source=ctx.createBufferSource()
+  source.buffer=buffer
+  source.connect(monitor)
+  source.connect(mix)
+  audioStart=ctx.currentTime-offset
+  source.start(0,offset)
+}
+async function setSound(on){
+  try{
+    await enableAudio()
+    if(!source)playTrack((performance.now()-start)/1000%33)
+    monitor.gain.setTargetAtTime(on?volume.value/100:0,ctx.currentTime,.012)
+    sound.setAttribute('aria-pressed',String(on))
+    sound.textContent=on?'Sound on':'Sound off'
+    message.textContent='Preview volume only. Recordings always include sound.'
+  }catch{message.textContent='Could not load sound. Check your connection and tap again.'}
+}
+sound.onclick=()=>setSound(sound.getAttribute('aria-pressed')!=='true')
+volume.oninput=()=>setSound(+volume.value>0)
+function reset(){
+  start=performance.now()
+  frame(0)
+  if(buffer)playTrack()
+}
 restart.onclick=reset
 function animate(){
-  const time=(performance.now()-start)/1000
+  const time=source && ctx.state==="running" ? ctx.currentTime-audioStart : (performance.now()-start)/1000
   if(time>=33){
     if(recorder?.state==='recording')recorder.stop()
     reset()
@@ -176,19 +219,25 @@ function animate(){
   requestAnimationFrame(animate)
 }
 animate()
-record.onclick=()=>{
+record.onclick=async()=>{
   if(recorder?.state==='recording'){recorder.stop();return}
   let stream
   function finish(){
     stream?.getTracks().forEach(track=>track.stop())
-    restart.disabled=false;record.textContent='Record screen'
+    record.disabled=false;restart.disabled=false;record.textContent='Record screen'
   }
   try{
+    record.disabled=true
+    message.textContent='Preparing audio…'
+    await enableAudio()
     stream=canvas.captureStream(30)
+    stream.addTrack(mix.stream.getAudioTracks()[0].clone())
     const chunks=[]
     const options={videoBitsPerSecond:8000000}
-    const mp4='video/mp4;codecs=avc1.42E028'
-    if(MediaRecorder.isTypeSupported(mp4))options.mimeType=mp4
+    const mp4='video/mp4;codecs=avc1.42E028,mp4a.40.2'
+    options.audioBitsPerSecond=160000
+    const supported=[mp4,'video/mp4','video/webm;codecs=vp8,opus'].find(type=>MediaRecorder.isTypeSupported(type))
+    if(supported)options.mimeType=supported
     try{recorder=new MediaRecorder(stream,options)}
     catch{recorder=new MediaRecorder(stream)}
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
@@ -210,10 +259,10 @@ record.onclick=()=>{
       link.click()
       message.textContent='Recording ready. Use Save video to download again.'
     }
-    reset();recorder.start()
+    reset();recorder.start();record.disabled=false
     restart.disabled=true;link.hidden=true;share.hidden=true;record.textContent='Stop recording'
-    message.textContent='Recording one loop. Keep this tab visible.'
+    message.textContent='Recording with sound. Keep this tab visible.'
   }catch{
-    finish();message.textContent='Use your phone�s screen recorder in full screen. Tap the scene to exit.'
+    finish();message.textContent='Use your phone’s screen recorder in full screen. Tap the scene to exit.'
   }
 }
