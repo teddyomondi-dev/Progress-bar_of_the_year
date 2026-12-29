@@ -29,7 +29,7 @@ button,a{padding:12px}
  button,a{padding:10px 8px}
 }
 body.focus main{width:100vw;min-width:0}
-body.focus header,body.focus footer{display:none}
+body.focus main>a,body.focus header,body.focus footer{display:none}
 body.focus canvas{width:min(100vw,calc(100svh*16/9));margin:auto;outline:none}
 
 #volume{width:78px;accent-color:#7df6d7}
@@ -45,6 +45,7 @@ body.focus canvas{width:min(100vw,calc(100svh*16/9));margin:auto;outline:none}
 <canvas width="1920" height="1080" aria-label="Countdown to 2027 with animated digits and fireworks"></canvas>
 <footer><section><button id="restart">&#8635; Restart</button><button id="record">Record screen</button><button id="expand">Full screen</button><button hidden id="share">Share video</button><button id="sound" aria-pressed="false">Sound off</button><input id="volume" type="range" min="0" max="100" value="65" aria-label="Preview volume"><a id="download" hidden>Save video</a></section>
 <span id="status" role="status">Tap Sound off to listen. 38-second recordings include sound.</span></footer>
+<a style="display:inline-block;margin-bottom:10px" href="Finale-2027.mp4" download>Download full MP4 with sound · 38s</a>
 </main>
-<script src="scene.js?v=finale2"></script>
+<script src="scene.js?v=finale3"></script>
 </html>

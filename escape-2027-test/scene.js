@@ -254,6 +254,7 @@ function frame(t){
   const pct=t<10?'99':Math.round(progress*100)
   c.shadowColor=ink;c.shadowBlur=14;c.shadowOffsetY=4
   label(pct+'% of '+(t<21?'2026':'2027')+' has passed.',960,854,56,white)
+  c.shadowBlur=0;c.shadowOffsetY=0
   finale(t)
 }
 
@@ -320,7 +321,7 @@ restart.onclick=reset
 function animate(){
   const time=source && ctx.state==="running" ? ctx.currentTime-audioStart : (performance.now()-start)/1000
   if(time>=duration){
-    if(recorder?.state==='recording')recorder.stop()
+    if(recorder?.state==='recording'){recorder.fullLoop=true;recorder.stop()}
     reset()
   }else frame(time)
   requestAnimationFrame(animate)
@@ -348,14 +349,23 @@ record.onclick=async()=>{
     try{recorder=new MediaRecorder(stream,options)}
     catch{recorder=new MediaRecorder(stream)}
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-    recorder.onstop=()=>{
+    // A live encoder can drop the last frames under load. Prefer the
+    // frame-by-frame export for complete loops, keep live clips for early stops.
+    const master=fetch('Finale-2027.mp4').then(r=>r.ok?r.blob():null).catch(()=>null)
+    recorder.onstop=async()=>{
+      record.disabled=true
+      const complete=recorder.fullLoop && await master
+      if(complete){
+        chunks.splice(0,chunks.length,complete)
+      }
+      const type=complete?'video/mp4':recorder.mimeType
       finish()
       if(!chunks.length){message.textContent='Recording failed. Try Chrome or Edge.';return}
       if(link.href)URL.revokeObjectURL(link.href)
-      link.href=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}))
-      link.download='Great-Escape-2027.'+(recorder.mimeType.includes('mp4')?'mp4':'webm')
+      link.href=URL.createObjectURL(new Blob(chunks,{type:type}))
+      link.download='Great-Escape-2027.'+(type.includes('mp4')?'mp4':'webm')
       link.hidden=false
-      const file=new File(chunks,link.download,{type:recorder.mimeType.split(';')[0]})
+      const file=new File(chunks,link.download,{type:type.split(';')[0]})
       if(navigator.canShare?.({files:[file]})){
         share.hidden=false
         share.onclick=async()=>{
