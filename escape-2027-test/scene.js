@@ -45,6 +45,13 @@ for(let layer=0;layer<4;layer++){
 }
 const sky=document.createElement('canvas')
 sky.width=1920;sky.height=1080;sky.getContext('2d').drawImage(canvas,0,0)
+// Keep mobile encoders caught up with the audio during particle bursts.
+const mobile=matchMedia('(pointer: coarse)').matches
+if(mobile){
+  canvas.width=1280
+  canvas.height=720
+  c.scale(2/3,2/3)
+}
 const rockets=Array.from({length:32},(_,i)=>({
   launch:28.2+i*.235,x:i%2?120+random()*480:1320+random()*480,
   y:100+random()*460,color:[gold,mint,'#ff759e','#af99ff',white,'#64caff'][i%6],
@@ -330,10 +337,10 @@ record.onclick=async()=>{
     record.disabled=true
     message.textContent='Preparing audio…'
     await enableAudio()
-    stream=canvas.captureStream(30)
+    stream=canvas.captureStream(mobile?24:30)
     stream.addTrack(mix.stream.getAudioTracks()[0].clone())
     const chunks=[]
-    const options={videoBitsPerSecond:8000000}
+    const options={videoBitsPerSecond:mobile?4000000:8000000}
     const mp4='video/mp4;codecs=avc1.42E028,mp4a.40.2'
     options.audioBitsPerSecond=160000
     const supported=[mp4,'video/mp4','video/webm;codecs=vp8,opus'].find(type=>MediaRecorder.isTypeSupported(type))
@@ -359,7 +366,7 @@ record.onclick=async()=>{
       link.click()
       message.textContent='Recording ready. Use Save video to download again.'
     }
-    reset();recorder.start();record.disabled=false
+    reset();recorder.start(1000);record.disabled=false
     restart.disabled=true;link.hidden=true;share.hidden=true;record.textContent='Stop recording'
     message.textContent='Recording 38 seconds with sound. Keep this tab visible.'
   }catch{
