@@ -1,45 +1,90 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 Â· Kenya in miniature</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fbf8ef;color:#143e39;font:16px Arial,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(1160px,94vw);padding:26px 0}
+header,footer,.row,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #c5d0c3;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.6px}
+.mini{font: bold 12px monospace;letter-spacing:1.2px;text-transform:uppercase}
+h1{font-size:clamp(22px,4.2vw,48px);letter-spacing:-.04em;margin:20px 0}
+#today:disabled{display:none}
+#scene{width:100%;display:block;image-rendering:pixelated}
+.track{position:relative;height:32px;background:#d5e3d5}
+#fill{height:100%;background:#00765d}
+#pin{position:absolute;top:0;height:100%;width:5px;background:#ffb03c;transform:translateX(-50%);box-shadow:0 0 0 2px #123b35}
+#pin:before{content:"";position:absolute;left:-6px;top:-15px;border:9px solid transparent;border-top:12px solid #163b36}
+input{position:absolute;inset:-7px 0;width:100%;height:46px;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.track:focus-within{outline:3px solid #f69b3e;outline-offset:3px}
+nav{gap:0;margin-bottom:25px}
+button{font:inherit;font-weight:bold;color:inherit;cursor:pointer;background:transparent;border:1px solid #b6c6bb;padding:12px 16px}
+button:hover{background:#e2ecdf}
+nav button{padding:13px 0;width:100%;border:0;font: bold 13px monospace;text-transform:uppercase;color:#536d65}
+nav button[aria-current=true]{color:#07513b;background:#dcebdd}
+footer{align-items:center;flex-wrap:wrap}
+#story{font-weight:bold;font-size:19px;margin-top:6px}
+#today{background:#143e39;color:white;min-width:106px}
+.tools{gap:7px}
+aside{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #c5d0c3;margin-top:24px;padding-top:16px;font-size:14px;color:#49665e}
+@media(max-width:720px){
+main{width:94vw;padding:16px 0}.brand{font-size:16px}.mini{font-size:10px;letter-spacing:.6px}
+nav button{font-size:10px}.tools{width:100%}.tools button{flex:1;padding:12px 3px;font-size:14px}
+.track{height:24px}
+#story{font-size:17px}aside{font-size:13px}nav{margin-bottom:12px}
+}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
-    <title>Year Progress Bar</title>
-</head>
+#election{position:absolute;bottom:100%;transform:translateX(-50%);background:#133b32;color:white;border:1px solid white;padding:7px 11px;font:700 12px monospace;white-space:nowrap}
+#election:after{content:"";position:absolute;top:100%;left:50%;height:32px;width:3px;background:#ffefbb;pointer-events:none}
+#election:hover{background:#953b30}
+#extra{display:grid;grid-template-columns:repeat(5,1fr);gap:15px;margin:14px 0 0;background:#e9eee1;padding:18px}
+#extra[hidden]{display:none}
+dt{font:12px monospace;text-transform:uppercase;letter-spacing:.5px}
+dd{margin:6px 0 0;font-size:17px;font-weight:bold}
+#extra div:last-child{color:#953b30}
+#toggle{padding:6px 10px;font-size:13px}
+aside{align-items:center;margin-top:16px}
+@media(max-width:720px){
+#extra{grid-template-columns:1fr 1fr;padding:12px;gap:12px}
+#extra div:last-child{grid-column:1/-1}
+dd{font-size:15px}dt{font-size:11px}
+#election{font-size:10px;padding:4px 7px}
+#election:after{height:24px}
+}
 
-<body>
-    <div id="capture-area">
-        <div class="progress-info">
-            <p id="progress-message">0% of 2026 has passed.</p>
-        </div>
-        <div class="progress-container">
-            <div class="progress-bar" id="progress-bar"></div>
-            <!-- Markers -->
-            <div class="marker" style="left: 25%"></div>
-            <div class="marker" style="left: 50%"></div>
-            <div class="marker" style="left: 75%"></div>
-            <!-- <div id="today-marker" class="marker today-marker"></div> -->
-        </div>
-
-        <div class="extra-info">
-            <p id="today-date"></p>
-            <p id="current-time"></p>
-            <p id="days-passed"></p>
-            <!-- <p id="year-percentage-decimals"></p> -->
-        </div>
-
-    </div>
-
-    <div class="controls">
-        <button id="toggle-info-btn">Hide Extra Info</button>
-        <button id="screenshot-btn">Take Screenshot</button>
-    </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="script.js"></script>
-
-
-
-</body>
-
+.exports{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.exports button{font-size:14px}
+#video{background:#00765d;color:white;border-color:#00765d}
+#video:disabled{opacity:.72;cursor:wait}
+#notice,#save{font-size:13px;color:#365951}
+@media(max-width:540px){.exports button{flex:1;padding:12px 4px;font-size:13px}#notice{width:100%}}
+</style>
+<main>
+<header><div class="brand"><svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true"><path fill="#00765d" d="M0 26V16H6V9H12V2H18V14H24V7H30V26Z"/><path fill="#ffb03c" d="M0 2H7V9H0Z"/></svg>Kenya in miniature</div><span class="mini">2027 / Kenya time</span></header>
+<h1 id="progress-message">0% of 2027 has passed.</h1>
+<canvas id="scene" width="800" height="270" aria-label="A miniature Kenyan city with Talanta Stadium, KICC and matatus."></canvas>
+<div class="track"><div id="fill"></div><div id="pin"></div><input aria-label="Time travel through 2027" type="range" min="0" max="60000" step="1" value="0" id="timeline"><button id="election" aria-label="Jump to election day, 10 August 2027">10 AUG / ELECTION</button></div>
+<nav aria-label="Jump to month"></nav>
+<footer><div><span class="mini" id="mode"></span><div id="story"></div></div>
+<div class="tools"><button id="today">Return to today</button></div></footer>
+<aside><span>Drag the bar or select a month to travel through 2027.</span><button id="toggle" aria-expanded="true" aria-controls="extra">Hide Extra Info</button></aside>
+<dl id="extra">
+<div><dt>Date</dt><dd id="sampleDate"></dd></div>
+<div><dt>Time (EAT)</dt><dd id="sampleTime"></dd></div>
+<div><dt>Days passed</dt><dd id="passed"></dd></div>
+<div><dt>Year progress</dt><dd id="precise"></dd></div>
+<div><dt>Days to elections</dt><dd id="countdown"></dd></div>
+</dl>
+<div class="exports">
+<button id="shot">Take screenshot</button>
+<button id="video">Download 10 seconds</button>
+<span id="notice" role="status">Save the scene without controls.</span>
+<a hidden id="save">Save again</a>
+</div>
+</main>
+<script src="year2027/world.js"></script>
+<script src="year2027/export.js"></script>
 </html>
