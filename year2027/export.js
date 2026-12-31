@@ -18,8 +18,7 @@ function makeCard(){
   }
   function paint(){
     box(0,0,1280,canvas.height,'#fbf8ef')
-    textAt('KENYA IN MINIATURE',40,42,20,dark,'left','monospace')
-    textAt($('progress-message').textContent,38,110,60)
+    textAt($('progress-message').textContent,38,88,60)
     g.imageSmoothingEnabled=false
     g.drawImage($('scene'),40,136,1200,405)
     box(40,541,1200,36,'#d5e3d5')

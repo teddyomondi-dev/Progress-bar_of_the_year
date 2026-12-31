@@ -2,14 +2,12 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2027 Â· Kenya in miniature</title>
+<title>2027 Year Progress</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#fbf8ef;color:#143e39;font:16px Arial,sans-serif;min-height:100svh;display:grid;place-items:center}
 main{width:min(1160px,94vw);padding:26px 0}
-header,footer,.row,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{border-bottom:1px solid #c5d0c3;padding-bottom:18px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.6px}
+footer,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mini{font: bold 12px monospace;letter-spacing:1.2px;text-transform:uppercase}
 h1{font-size:clamp(22px,4.2vw,48px);letter-spacing:-.04em;margin:20px 0}
 #today:disabled{display:none}
@@ -31,7 +29,7 @@ footer{align-items:center;flex-wrap:wrap}
 .tools{gap:7px}
 aside{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #c5d0c3;margin-top:24px;padding-top:16px;font-size:14px;color:#49665e}
 @media(max-width:720px){
-main{width:94vw;padding:16px 0}.brand{font-size:16px}.mini{font-size:10px;letter-spacing:.6px}
+main{width:94vw;padding:16px 0}.mini{font-size:10px;letter-spacing:.6px}
 nav button{font-size:10px}.tools{width:100%}.tools button{flex:1;padding:12px 3px;font-size:14px}
 .track{height:24px}
 #story{font-size:17px}aside{font-size:13px}nav{margin-bottom:12px}
@@ -63,7 +61,6 @@ dd{font-size:15px}dt{font-size:11px}
 @media(max-width:540px){.exports button{flex:1;padding:12px 4px;font-size:13px}#notice{width:100%}}
 </style>
 <main>
-<header><div class="brand"><svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true"><path fill="#00765d" d="M0 26V16H6V9H12V2H18V14H24V7H30V26Z"/><path fill="#ffb03c" d="M0 2H7V9H0Z"/></svg>Kenya in miniature</div><span class="mini">2027 / Kenya time</span></header>
 <h1 id="progress-message">0% of 2027 has passed.</h1>
 <canvas id="scene" width="800" height="270" aria-label="A miniature Kenyan city with Talanta Stadium, KICC and matatus."></canvas>
 <div class="track"><div id="fill"></div><div id="pin"></div><input aria-label="Time travel through 2027" type="range" min="0" max="60000" step="1" value="0" id="timeline"><button id="election" aria-label="Jump to election day, 10 August 2027">10 AUG / ELECTION</button></div>
@@ -73,7 +70,7 @@ dd{font-size:15px}dt{font-size:11px}
 <aside><span>Drag the bar or select a month to travel through 2027.</span><button id="toggle" aria-expanded="true" aria-controls="extra">Hide Extra Info</button></aside>
 <dl id="extra">
 <div><dt>Date</dt><dd id="sampleDate"></dd></div>
-<div><dt>Time (EAT)</dt><dd id="sampleTime"></dd></div>
+<div><dt>Local time</dt><dd id="sampleTime"></dd></div>
 <div><dt>Days passed</dt><dd id="passed"></dd></div>
 <div><dt>Year progress</dt><dd id="precise"></dd></div>
 <div><dt>Days to elections</dt><dd id="countdown"></dd></div>
@@ -85,6 +82,6 @@ dd{font-size:15px}dt{font-size:11px}
 <a hidden id="save">Save again</a>
 </div>
 </main>
-<script src="year2027/world.js"></script>
-<script src="year2027/export.js"></script>
+<script src="year2027/world.js?v=local1"></script>
+<script src="year2027/export.js?v=local1"></script>
 </html>

@@ -197,9 +197,9 @@ function draw(){
 const duration=60000
 const days=365
 const dates=Array.from({length:13},(_,i)=>Date.UTC(2027,i,1))
-// Calendar fields represent a simulated Kenyan wall clock, independent of device time.
+// Use UTC fields as a uniform calendar grid for local dates and timeline selections.
 const electionDay=(Date.UTC(2027,7,10)-dates[0])/86400000
-const kenyaOffset=3*3600000
+let localStamp
 $('election').style.left=electionDay/days*100+'%'
 $('election').onclick=()=>seek(electionDay/days*duration)
 $('toggle').onclick=()=>{
@@ -229,12 +229,13 @@ function update(){
   $('timeline').setAttribute('aria-valuetext',formatter.format(date))
   $('fill').style.width=$('pin').style.left=p*100+'%'
   $('story').textContent=stories[month]
-  $('mode').textContent=live?'Live / EAT':'Time travel / '+formatter.format(date)
+  $('mode').textContent=live?'Live':'Time travel / '+formatter.format(date)
   $('today').disabled=live
-  const left=electionDay-(day-1)
-  $('sampleDate').textContent=formatter.format(date)
-  $('sampleTime').textContent=date.toISOString().slice(11,19)
-  $('passed').textContent='Day '+day+' of 365'
+  const shown=live?new Date(localStamp):date
+  const left=electionDay-floor((shown.getTime()-dates[0])/86400000)
+  $('sampleDate').textContent=formatter.format(shown)
+  $('sampleTime').textContent=shown.toISOString().slice(11,19)
+  $('passed').textContent='Day '+(live&&localStamp<dates[0]?0:day)+' of 365'
   $('precise').textContent=(p*100).toFixed(5)+'%'
   $('countdown').textContent=left>0?left+(left===1?' day':' days'):left===0?'Election day':'Election day passed'
   if(!left)$('story').textContent='Kenya decides'
@@ -251,11 +252,15 @@ $('timeline').onkeydown=e=>{
   if(dir){e.preventDefault();seek(elapsed+dir*duration/days)}
 }
 function syncToday(){
-  seek((Date.now()+kenyaOffset-dates[0])/(dates[12]-dates[0])*duration,true)
+  // Read the current device offset on every tick, including after a zone or DST change.
+  const now=new Date()
+  localStamp=now.getTime()-now.getTimezoneOffset()*60000
+  seek((localStamp-dates[0])/(dates[12]-dates[0])*duration,true)
 }
 $('today').onclick=syncToday
 syncToday()
 setInterval(()=>{if(live)syncToday()},1000)
+window.addEventListener('focus',()=>{if(live)syncToday()})
 document.addEventListener('visibilitychange',()=>{if(live)syncToday()})
 let last=-100
 function tick(now){
